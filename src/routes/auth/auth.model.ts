@@ -1,0 +1,54 @@
+import { TypeOfVerificationCode } from 'src/shared/constants/auth.constant';
+import { UserSchema } from 'src/shared/models/shared-user.model';
+import z from 'zod';
+
+export const RegisterBodySchema = UserSchema.pick({
+  email: true,
+  name: true,
+  password: true,
+  phoneNumber: true,
+})
+  .extend({
+    confirmPassword: z.string().min(6).max(100),
+  })
+  .strict()
+  .superRefine(({ confirmPassword, password }, ctx) => {
+    if (confirmPassword !== password) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'Password and ConfirmPassword mush match',
+        path: ['confirmPassword'],
+      });
+    }
+  });
+
+export type RegisterBodyType = z.infer<typeof RegisterBodySchema>;
+
+export const RegisterResSchema = UserSchema.omit({
+  password: true,
+  totpSecret: true,
+});
+
+export type RegisterResType = z.infer<typeof RegisterResSchema>;
+
+// VerificationCodeSchema: schema của chức năng OTP
+const VerificationCode = z.object({
+  id: z.number(),
+  email: z.string().email(),
+  code: z.string().length(6),
+  type: z.enum([
+    TypeOfVerificationCode.DISABLE_2FA,
+    TypeOfVerificationCode.FORGOT_PASSWORD,
+    TypeOfVerificationCode.LOGIN,
+    TypeOfVerificationCode.REGISTER,
+  ]),
+  expiresAt: z.date(),
+  createdAt: z.date(),
+});
+export type VerificationCodeType = z.infer<typeof VerificationCode>;
+// SendOTPBodySchema: ng dùng gửi lên email và type
+export const SendOTPBodySchema = VerificationCode.pick({
+  email: true,
+  type: true,
+}).strict();
+export type SendOTPBodyType = z.infer<typeof SendOTPBodySchema>;

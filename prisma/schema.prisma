@@ -1,0 +1,783 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+  moduleFormat    = "cjs"
+}
+
+generator json {
+  provider = "prisma-json-types-generator"
+}
+
+
+datasource db {
+  provider = "postgresql"
+}
+
+// 1 Language chỉ có 1 người tạo
+model Language {
+  id                   String                @id @db.VarChar(10)
+  name                 String                @db.VarChar(500)
+  userTranslations     UserTranslation[]    //  Quan hệ ngôn ngữ với user
+  productTranslations  ProductTranslation[] // Quan hệ ngôn ngữ với sản phẩm
+  categoryTranslations CategoryTranslation[] // Quan hệ ngôn ngữ với category(danh mục)
+  brandTranslations    BrandTranslation[] // Quan hệ ngôn ngữ với thương hiệu
+
+  createdById Int? // user nào đã tạo ngôn ngữ này
+  createdBy   User? @relation("LanguageCreatedBy", fields: [createdById], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  updatedById Int? // user nào update ngôn ngữ
+  updatedBy   User? @relation("LanguageUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  deletedById Int?  // user nào xoá ngôn ngữ
+  deletedBy   User? @relation("LanguageDeletedBy", fields: [deletedById], references: [id], onDelete: SetNull, onUpdate: NoAction)
+// Xoá mềm
+  deletedAt DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+// index = mục lục giúp db tìm dữ liệu nhanh hơn.
+  @@index([deletedAt])
+}
+
+model User {
+  id          Int     @id @default(autoincrement())
+  email       String  @unique
+  name        String  @db.VarChar(500)
+  password    String  @db.VarChar(500)
+  phoneNumber String  @db.VarChar(50)
+  avatar      String? @db.VarChar(1000)
+
+  // Này có thể dùng để thực hiện chức năng quên mật khẩu, đăng nhập 2 bước
+  totpSecret                  String?               @db.VarChar(1000)
+  status                      UserStatus            @default(INACTIVE)
+  // 1 role có nhiều user
+  roleId                      Int
+  role                        Role                  @relation(fields: [roleId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  devices                     Device[] // Liên kết 1-n với Device
+  refreshTokens               RefreshToken[] // 1 user có thể đăng nhập nhiều lần sinh ra nhiều refresh token
+  carts                       CartItem[]  // 1 user có nhiều sản phẩm trong giỏ hàng
+  orders                      Order[] // 1 user có thể đặt hàng nhiều lần
+  reviews                     Review[]  // 1 user có thể đánh giá nhiều sản phẩm
+  // 1 user có thể tạo, sửa, xoá nhiều permission
+  createdPermissions          Permission[]          @relation("PermissionCreatedBy")
+  updatedPermissions          Permission[]          @relation("PermissionUpdatedBy")
+  deletedPermissions          Permission[]          @relation("PermissionDeletedBy")
+  // 1 user có thể tạo, sửa, xoá nhiều role
+  createdRoles                Role[]                @relation("RoleCreatedBy")
+  updatedRoles                Role[]                @relation("RoleUpdatedBy")
+  deletedRoles                Role[]                @relation("RoleDeletedBy")
+  // 1 user có thể tạo, sửa, xoá nhiều sản phẩm
+  createdProducts             Product[]             @relation("ProductCreatedBy")
+  updatedProducts             Product[]             @relation("ProductUpdatedBy")
+  deletedProducts             Product[]             @relation("ProductDeletedBy")
+  // 1 user có thể tạo, sửa, xoá nhiều danh mục
+  createdCategories           Category[]            @relation("CategoryCreatedBy")
+  updatedCategories           Category[]            @relation("CategoryUpdatedBy")
+  deletedCategories           Category[]            @relation("CategoryDeletedBy")
+  // 1 user có thể tạo, sửa, xoá nhiều SKU
+  createdSKUS                 SKU[]                 @relation("SKUCreatedBy")
+  updatedSKUS                 SKU[]                 @relation("SKUUpdatedBy")
+  deletedSKUS                 SKU[]                 @relation("SKUDeletedBy")
+  // 1 user có thể tạo, sửa, xoá nhiều ngôn ngữ
+  createdLanguages            Language[]            @relation("LanguageCreatedBy")
+  updatedLanguages            Language[]            @relation("LanguageUpdatedBy")
+  deletedLanguages            Language[]            @relation("LanguageDeletedBy")
+  // 1 user có thể tạo, sửa, xoá nhiều thương hiệu
+  createdBrands               Brand[]               @relation("BrandCreatedBy")
+  updatedBrands               Brand[]               @relation("BrandUpdatedBy")
+  deletedBrands               Brand[]               @relation("BrandDeletedBy")
+  // 1 user có thể tạo, cập nhật, xoá nhiều bản dịch sản phẩm
+  createdProductTranslations  ProductTranslation[]  @relation("ProductTranslationCreatedBy")
+  updatedProductTranslations  ProductTranslation[]  @relation("ProductTranslationUpdatedBy")
+  deletedProductTranslations  ProductTranslation[]  @relation("ProductTranslationDeletedBy")
+  // 1 user có thể tạo, sửa, xoá nhiều bản dịch danh mục
+  createdCategoryTranslations CategoryTranslation[] @relation("CategoryTranslationCreatedBy")
+  updatedCategoryTranslations CategoryTranslation[] @relation("CategoryTranslationUpdatedBy")
+  deletedCategoryTranslations CategoryTranslation[] @relation("CategoryTranslationDeletedBy")
+  // 1 user có thể tạo, sửa, xoá nhiều bản dịch thương hiệu
+  createdBrandTranslations    BrandTranslation[]    @relation("BrandTranslationCreatedBy")
+  updatedBrandTranslations    BrandTranslation[]    @relation("BrandTranslationUpdatedBy")
+  deletedBrandTranslations    BrandTranslation[]    @relation("BrandTranslationDeletedBy")
+  // 1 user có thể tạo, sửa, xoá nhiều order
+  createdOrders               Order[]               @relation("OrderCreatedBy")
+  updatedOrders               Order[]               @relation("OrderUpdatedBy")
+  deletedOrders               Order[]               @relation("OrderDeletedBy")
+  // 1 shop user có thể bán nhiều order
+  soldOrders                  Order[]               @relation("Shop")
+  // 1 user có thể tạo, sửa, xoá nhiều bản dịch user
+  createdUserTranslations     UserTranslation[]     @relation("UserTranslationCreatedBy")
+  updatedUserTranslations     UserTranslation[]     @relation("UserTranslationUpdatedBy")
+  deletedUserTranslations     UserTranslation[]     @relation("UserTranslationDeletedBy")
+  // 1 user có nhiều bản dịch profile
+  userTranslations            UserTranslation[]     @relation("User")
+  // 1 user có thể gửi nhiều tin nhắn
+  sentMessages                Message[]             @relation("FromUser")
+  // 1 user có thể nhận nhiều tin nhắn
+  receivedMessages            Message[]             @relation("ToUser")
+  // 1 user có nhiều socket connection
+  webSockets                  Websocket[]
+
+  // 1 user có thể tạo ra nhiều user khác
+  // 1 user chỉ có thể được tạo ra bởi 1 user khác
+  // Tự quan hệ 1-n
+  createdById  Int?
+  createdBy    User?  @relation("CreatorUsers", fields: [createdById], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  // user này tạo ra nhiều user khác
+  createdUsers User[] @relation("CreatorUsers")
+  // user này đc cập nhật bởi user khác
+  updatedById  Int?
+  updatedBy    User?  @relation("UpdatorUsers", fields: [updatedById], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  // user này cập nhật nhiều user
+  updatedUsers User[] @relation("UpdatorUsers")
+   // user này đc xoá bởi user khác
+  deletedById  Int?
+  deletedBy    User?  @relation("DeletorUsers", fields: [deletedById], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  // user này xoá nhiều user
+  deletedUsers User[] @relation("DeletorUsers")
+  // thời gian bị xoá
+  deletedAt DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  // Tăng tốc query khi lọc dữ liệu chưa bị xoá
+  @@index([deletedAt])
+}
+
+// lưu thông tin user theo nhiều ngôn ngữ
+model UserTranslation {
+  id          Int      @id @default(autoincrement())
+  userId      Int
+  // onDelete: Cascade --> nếu user bị xoá thì xoá luôn userTranslation
+  user        User     @relation("User", fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  // Liên kết với ngôn ngữ
+  languageId  String
+  language    Language @relation(fields: [languageId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  // Địa chỉ của user theo ngôn ngữ đó vi: hà nội; en: hanoi
+  address     String?  @db.VarChar(500)
+  // Mô tả user theo ngôn ngữ vi: lập trình viên; en: developer
+  description String? 
+  // user nào tạo, sửa xoá bản dịch
+  createdById Int?
+  createdBy   User? @relation("UserTranslationCreatedBy", fields: [createdById], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  updatedById Int?
+  updatedBy   User? @relation("UserTranslationUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  deletedById Int?
+  deletedBy   User? @relation("UserTranslationDeletedBy", fields: [deletedById], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  // Thời gian bị xoá
+  deletedAt DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  // Tối ưu query
+  @@index([deletedAt])
+}
+// VerificationCode dùng để lưu mã xác thực gửi qua email (OTP, verify email, reset password…)
+model VerificationCode {
+  id    Int                  @id @default(autoincrement())
+  // email nhận mã xác thực
+  email String               @unique @db.VarChar(500)
+  // mã xác thực gửi cho user
+  code  String               @db.VarChar(50)
+  // Loại mã xác thực
+  type  VerificationCodeType
+  // Thời gian mã hết hiệu lực
+  expiresAt DateTime
+  // Thời gian tạo mã
+  createdAt DateTime @default(now())
+  // 1 email chỉ có 1 code cho mỗi type
+  @@unique([email, type])
+  // tạo index cho expiresAt
+  // xóa các code hết hạn nhanh hơn
+  @@index([expiresAt])
+}
+// Device dùng để lưu thiết bị mà user đăng nhập (laptop, điện thoại, browser…)
+model Device {
+  id            Int            @id @default(autoincrement())
+  // foreign key trỏ tới User
+  userId        Int
+  // 1 user có nhiều device 
+  // mỗi device thuộc 1 user
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  // Thông tin trình duyệt / thiết bị
+  userAgent     String
+  // địa chỉ ip của thiết bị khi đăg nhập
+  ip            String
+  // Thời gian thiết bị hoạt động lần cuối
+  lastActive    DateTime       @updatedAt // Thay updatedAt bằng lastActive cho ý nghĩa rõ hơn
+  // Thời gian thiết bị đăng nhập lần đầu
+  createdAt     DateTime       @default(now())
+  // Thiết bị còn login hay ko
+  isActive      Boolean        @default(true) // Trạng thái thiết bị (đang login hay đã logout)
+  // 1 device có nhiều refresh token
+  refreshTokens RefreshToken[] // Liên kết 1-n với RefreshToken
+}
+// RefreshToken dùng để lưu refresh token của user khi đăng nhập trong hệ thống auth.
+model RefreshToken {
+  // Chuỗi refresh token phải unique ko đc trùng
+  token     String   @unique @db.VarChar(1000)
+  // foreign key trỏ tới User
+  userId    Int
+  // 1 user có nhiều refresh token
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  // foreign key trỏ tới Device
+  deviceId  Int // Foreign key tới Device
+  // 1 device có nhiều refresh token
+  device    Device   @relation(fields: [deviceId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  // Thời gian refresh token hết hạn
+  expiresAt DateTime
+  // Thời gian token được tạo
+  createdAt DateTime @default(now())
+  // Tăng tốc query khi xoá token hết hạn
+  @@index([expiresAt])
+}
+// Permission dùng để quản lý quyền hạn (API/CRUD permission) trong hệ thống
+model Permission {
+  id          Int        @id @default(autoincrement())
+  // tên quyền
+  name        String     @db.VarChar(500)
+  // mô tả quyền
+  description String     @default("")
+  // Đường dẫn api mà quyền này áp dụng
+  path        String     @db.VarChar(1000)
+  // HTTP method
+  method      HTTPMethod
+  // module hoặc nhóm chức năng "User Management", "Product Management"
+  module      String     @default("") @db.VarChar(500)
+  // 1 permission có thể được gán cho nhiều role
+  roles       Role[]
+  // user nào tạo, sửa, xoá permission
+  // Nếu user bị xoá -> createdById = null
+  createdById Int?
+  createdBy   User? @relation("PermissionCreatedBy", fields: [createdById], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  updatedById Int?
+  updatedBy   User? @relation("PermissionUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  deletedById Int?
+  deletedBy   User? @relation("PermissionDeletedBy", fields: [deletedById], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  // Thời gian xoá quyền/ null -> chưa xoá, có giá trị -> đã xoá.
+  deletedAt DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  // Tối ưu query khi đọc permission chưa bị xoá
+  @@index([deletedAt])
+}
+// Role, dùng để quản lý vai trò (role) trong hệ thống RBAC – Role-Based Access Control.
+// --> Bảng Role là trung tâm trong hệ thống RBAC, quản lý vai trò, quyền hạn và audit log (ai tạo, sửa, xoá, soft delete).
+model Role {
+  id          Int          @id @default(autoincrement())
+  // Tên role  (admin, customer,...)
+  name        String       @unique @db.VarChar(500)
+  // Mô tả role (role quản lý hệ thống)
+  description String       @default("")
+  // Trạng thái role
+  isActive    Boolean      @default(true)
+  // Quan hệ với permission
+  // 1 role có nhiều permission (admin: CreateUser, updateUser, deleteUser).
+  permissions Permission[]
+  // Quan hệ với user
+  // 1 role có nhiều user
+  users       User[]
+  // Audit log (ai tạo / sửa / xoá)
+  // user nào tạo, sủa, xoá role
+  createdById Int?
+  createdBy   User? @relation("RoleCreatedBy", fields: [createdById], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  updatedById Int?
+  updatedBy   User? @relation("RoleUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  deletedById Int?
+  deletedBy   User? @relation("RoleDeletedBy", fields: [deletedById], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  // Thời gian role bị xoá (null -> chưa xoá; có giá trị -> đã xoá)
+  deletedAt DateTime?
+  // Thời gian tạo role
+  createdAt DateTime  @default(now())
+  // tự động update khi sửa
+  updatedAt DateTime  @updatedAt
+  // Tối ưu query khi lọc role chưa bị xoá
+  @@index([deletedAt])
+}
+
+// Product dùng để lưu thông tin sản phẩm trong hệ thống E-commerce
+model Product {
+  id                  Int                  @id @default(autoincrement())
+  // Thời điểm sản phẩm được hiển thị công khai (null -> chưa xuất bản)
+  publishedAt         DateTime?
+  // Tên sản phẩm
+  name                String               @db.VarChar(500)
+  // Giá gốc
+  basePrice           Float
+  // Giá hiển thị (giá giảm, khuyến mãi, giá ảo,...)
+  virtualPrice        Float
+  // Quan hệ với brand
+  // foreign key trỏ tới bảng Brand
+  brandId             Int
+  // 1 brand có thể có nhiều product
+  // onDelete: NoAction: ko xoá sản phẩm khi brand bị xoá
+  // onUpdate: NoAction: id brand ko thay đổi tự động
+  brand               Brand                @relation(fields: [brandId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  // mảng Hình ảnh sản phẩm
+  images              String[]
+  // Quan hệ với danh mục
+  // 1 sản phẩm có thể thuộc nhiều danh mục
+  categories          Category[]
+  // Lưu thông tin biến thể sản phẩm (size, màu, option,.v.v) dưới dạng Json
+  variants            Json
+  // 1 sản phẩm có nhiều SKU (SKU = đơn vị tồn kho/bán hàng cụ thể)
+  skus                SKU[]
+  // 1 sản phẩm có nhiều đánh giá từ user
+  reviews             Review[]
+  // Lưu nội dung sản phẩm theo nhiều ngôn ngữ
+  productTranslations ProductTranslation[]
+  // Các order có sản phẩm này
+  orders              Order[]
+  // Lưu snapshot SKU tại 1 thời điểm (vd: để audit hoặc báo cáo tồn kho)
+  productSKUSnapshots ProductSKUSnapshot[]
+  // User tạo, sửa, xoá sản phẩm
+  createdById Int
+  createdBy   User  @relation("ProductCreatedBy", fields: [createdById], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  updatedById Int?
+  updatedBy   User? @relation("ProductUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  deletedById Int?
+  deletedBy   User? @relation("ProductDeletedBy", fields: [deletedById], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  // Thời gian xoá sản phẩm
+  deletedAt DateTime?
+  // Thời gian tạo 
+  createdAt DateTime  @default(now())
+  // tự động update khi chỉnh sửa
+  updatedAt DateTime  @updatedAt
+  // Tối ưu query khi lọc sản phẩm chưa bị xoá
+  @@index([deletedAt])
+}
+
+// ProductTranslation, dùng để lưu thông tin sản phẩm theo nhiều ngôn ngữ trong hệ thống
+model ProductTranslation {
+  id          Int      @id @default(autoincrement())
+  // foreign key trỏ tới bảng Product
+  productId   Int
+  // 1 sản phẩm có thể có nhiều translation
+  product     Product  @relation(fields: [productId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  // foreign key trỏ tới bảng Language
+  languageId  String
+  // 1 language có thể dùng cho nhiều productTranslation
+  language    Language @relation(fields: [languageId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  // Tên sản phẩm theo ngôn ngữ đó
+  name        String   @db.VarChar(500)
+  // Mô tả sản phẩm theo ngôn ngữ đó
+  description String
+  // User nào tạo, cập nhật, xoá bản dịch
+  createdById Int?
+  createdBy   User? @relation("ProductTranslationCreatedBy", fields: [createdById], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  updatedById Int?
+  updatedBy   User? @relation("ProductTranslationUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  deletedById Int?
+  deletedBy   User? @relation("ProductTranslationDeletedBy", fields: [deletedById], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  // Thời gian bản dịch bị xoá
+  deletedAt DateTime?
+  // Thời gian tạo bản dịch
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  // Tối ưu query sản phẩm chưa xoá
+  @@index([deletedAt])
+  // Tối ưu query tìm tất cả bản dịch của 1 sản phẩm
+  @@index([productId])
+}
+
+// Category, dùng để quản lý danh mục sản phẩm trong hệ thống E-commerce.
+model Category {
+  id                   Int                   @id @default(autoincrement())
+  // 1 cate có nhiều product (Laptop: "Macbook", "Dell XP%,...")
+  products             Product[]
+  // Tên danh mục
+  name                 String                @db.VarChar(500)
+  // URL hoặc path logo của danh mục
+  logo                 String?               @db.VarChar(1000)
+  // FK trỏ tới category cha
+  parentCategoryId     Int?
+  // Quan hệ 1 category với 1 parent
+  parentCategory       Category?             @relation("ParentCategoryCategories", fields: [parentCategoryId], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  // Danh sách category con của category này 
+  // Quan hệ 1n tự thanh chiếu
+  childrenCategories   Category[]            @relation("ParentCategoryCategories")
+  // Lưu nội dung category theo nhiều ngôn ngữ
+  categoryTranslations CategoryTranslation[]
+  // User tạo, cập nhật, xoá category
+  createdById Int?
+  createdBy   User? @relation("CategoryCreatedBy", fields: [createdById], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  updatedById Int?
+  updatedBy   User? @relation("CategoryUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  deletedById Int?
+  deletedBy   User? @relation("CategoryDeletedBy", fields: [deletedById], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  // Thời gian category bị xoá
+  deletedAt DateTime?
+  // Thời gian tạo cate
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  // Tối ưu query khi lọc cate chưa bị xoá
+  @@index([deletedAt])
+}
+
+// CategoryTranslation dùng để lưu thông tin danh mục theo nhiều ngôn ngữ trong hệ thống.
+model CategoryTranslation {
+  id          Int      @id @default(autoincrement())
+  // foreign key trỏ tới bảng Category
+  categoryId  Int
+  // quan hệ 1-1. với category tương ứng
+  // 1 cate có thể có nhiều categoryTranslation
+  category    Category @relation(fields: [categoryId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  // foreign key trỏ tới bảng Category
+  languageId  String
+  // 1 language có thể dùng nhiều categoryTranslation
+  language    Language @relation(fields: [languageId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  // Tên danh mục theo ngôn ngữ đó
+  name        String   @db.VarChar(500)
+  // Mô tả danh mục theo ngôn ngữ đó
+  description String
+  // User tạo, cập nhật, xoá bản dịch
+  createdById Int?
+  createdBy   User? @relation("CategoryTranslationCreatedBy", fields: [createdById], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  updatedById Int?
+  updatedBy   User? @relation("CategoryTranslationUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  deletedById Int?
+  deletedBy   User? @relation("CategoryTranslationDeletedBy", fields: [deletedById], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  // Thời gian bản dịch bị xoá
+  deletedAt DateTime?
+  // Thời gian tạo bản dịch
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  // Tối ưu query khi lọc categoryTranslation chưa bị xoá
+  @@index([deletedAt])
+}
+
+// SKU (Stock Keeping Unit) dùng để quản lý biến thể cụ thể của sản phẩm với giá, tồn kho và hình ảnh riêng.
+model SKU {
+  id                  Int                  @id @default(autoincrement())
+  // Mô tả biến thể SKU (Size: M, Color: Red)
+  value               String               @db.VarChar(500)
+  // Giá bán SKU này
+  price               Float
+  // Số lượng tồn kho
+  stock               Int
+  // URLL hoặc hình ảnh SKU
+  image               String
+  // foreign key trỏ tới Product
+  productId           Int
+  // 1 product có nhiều SKU
+  product             Product              @relation(fields: [productId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  // 1 SKU có thể xuất hiẹne trong nhiều giỏ hàng
+  cartItems           CartItem[]
+  // Lưu snapshot SKU tại 1 thời điểm (audi, báo cáo tồn kho)
+  productSKUSnapshots ProductSKUSnapshot[]
+  // User tạo, cập nhật, xoá SKU
+  createdById Int
+  createdBy   User  @relation("SKUCreatedBy", fields: [createdById], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  updatedById Int?
+  updatedBy   User? @relation("SKUUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  deletedById Int?
+  deletedBy   User? @relation("SKUDeletedBy", fields: [deletedById], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  // Thời gian SKU bị xoá
+  deletedAt DateTime?
+  // Thời gian tạo SKU
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  // Tối ưu truy vấn SKU chưa xoá
+  @@index([deletedAt])
+  // Tối ưu truy vấn tất cả SKU của 1 product
+  @@index([productId])
+}
+
+// Brand dùng để quản lý thương hiệu sản phẩm trong hệ thống.
+model Brand {
+  id                Int                @id @default(autoincrement())
+  // URL hoặc path hình ảnh logo của thương hiệu
+  logo              String             @db.VarChar(1000)
+  // 1 brand có nhiều product
+  products          Product[]
+  // Lưu nội dung thương hiệu theo nhiều ngôn ngữ 
+  brandTranslations BrandTranslation[]
+  // Tên thương hiệu
+  name              String             @db.VarChar(500)
+  // User tạo, cập nhật, xoá thương hiệu
+  createdById Int?
+  createdBy   User? @relation("BrandCreatedBy", fields: [createdById], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  updatedById Int?
+  updatedBy   User? @relation("BrandUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  deletedById Int?
+  deletedBy   User? @relation("BrandDeletedBy", fields: [deletedById], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  // Thời gian thương hiệu bị xoá
+  deletedAt DateTime?
+  // Thời gian tạo thương hiệu
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  // Tối ưu quey brand chưa bị xoá
+  @@index([deletedAt])
+}
+// BrandTranslation dùng để lưu thông tin thương hiệu theo nhiều ngôn ngữ trong hệ thống.
+model BrandTranslation {
+  id          Int      @id @default(autoincrement())
+  // foreign key trỏ tới bảng Brand
+  brandId     Int
+  // Quan hệ 1-1 với brand tương ứng
+  // 1 brand có thể có nhièu brand translation
+  brand       Brand    @relation(fields: [brandId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  // foreign key trỏ tới bảng Language
+  languageId  String
+  // 1 ngôn ngữ có thể có nhiều brandTranslation
+  language    Language @relation(fields: [languageId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  // Tên thương hiệu theo ngôn ngữ
+  name        String   @db.VarChar(500)
+  // Mô tả thương hiệu theo ngôn ngữ
+  description String
+  // user tạo, cập nhật, xoá bản dịch
+  createdById Int?
+  createdBy   User? @relation("BrandTranslationCreatedBy", fields: [createdById], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  updatedById Int?
+  updatedBy   User? @relation("BrandTranslationUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  deletedById Int?
+  deletedBy   User? @relation("BrandTranslationDeletedBy", fields: [deletedById], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  // Thời gian bản dịch bị xoá
+  deletedAt DateTime?
+  // Thời gian tạo bản dịch
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  // tối ưu truy vấn BrandTranslation chưa bị xoá
+  @@index([deletedAt])
+}
+
+// CartItem dùng để lưu các sản phẩm mà user thêm vào giỏ hàng
+model CartItem {
+  id       Int  @id @default(autoincrement())
+  // Số lượng sản phẩm (SKU) mad user thêm vào giỏ hàng
+  quantity Int
+  // foreign key trỏ tới SKU
+  skuId    Int
+  // 1 SKU có thể xuất hiện trong nhiều cart item
+  sku      SKU  @relation(fields: [skuId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  // foreign key trỏ tới user
+  userId   Int
+  // 1 user có thể có nhiều cartItem
+  user     User @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  // Thời gian thêm sản phẩm vào giỏ
+  createdAt DateTime @default(now())
+  // Tự động cập nhật khi thay đổi số lượng
+  updatedAt DateTime @updatedAt
+  // 1 user ko thể thêm cùng 1 SKU nhièu bản ghi
+  @@unique([userId, skuId])
+  // Tối ưu truy vấn tất cả item của 1 user
+  @@index([userId])
+}
+// ProductSKUSnapshot dùng để lưu bản sao thông tin SKU và sản phẩm tại một thời điểm nhất định, thường phục vụ cho order history, báo cáo, hoặc audit.
+model ProductSKUSnapshot {
+  id          Int    @id @default(autoincrement())
+  productName String @db.VarChar(500)
+  skuPrice    Float
+  image       String
+  skuValue    String @db.VarChar(500)
+  skuId       Int?
+  sku         SKU?   @relation(fields: [skuId], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  orderId     Int?
+  order       Order? @relation(fields: [orderId], references: [id], onDelete: SetNull, onUpdate: NoAction)
+
+  quantity            Int
+  productId           Int?
+  product             Product? @relation(fields: [productId], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  /// [ProductTranslations]
+  productTranslations Json
+
+  createdAt DateTime @default(now())
+}
+// Order dùng để lưu đơn hàng trong hệ thống.
+model Order {
+  id          Int                  @id @default(autoincrement())
+  // foreign key trỏ tới User
+  userId      Int
+  // 1 user có thể có nhiều order
+  user        User                 @relation(fields: [userId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  // Quản lí tiến trình đơn hàng
+  status      OrderStatus
+  // Danh sách SKU snapshot trong order -> giữ thông tin giá và SKU tại thời điểm đặt.
+  items       ProductSKUSnapshot[]
+  // Danh sách sản phẩm liên quan
+  products    Product[]
+  // Đánh giá của user về sản phẩm trong order
+  reviews     Review[]
+  /// [Receiver]
+  // Lưu thông tin ng nhận, địa chỉ sdt... dạng json
+  receiver    Json
+  // foreign key tới User đại diện shop bán hàng
+  shopId      Int?
+  // Nếu shop bị xoá vẫn giữ order
+  shop        User?                @relation("Shop", fields: [shopId], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  // Liên kết bảng payment
+  paymentId   Int
+  // Quản lý phương thức thanh toán
+  payment     Payment              @relation(fields: [paymentId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  // Lưu user tạo, cập nhật, xoá order
+  createdById Int?
+  createdBy   User?                @relation("OrderCreatedBy", fields: [createdById], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  updatedById Int?
+  updatedBy   User?                @relation("OrderUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  deletedById Int?
+  deletedBy   User?                @relation("OrderDeletedBy", fields: [deletedById], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  // Thời gian xoá order
+  deletedAt DateTime?
+  // Thời gian tạo order
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  // Tối ưu truy vấn các order chưa xoá
+  @@index([deletedAt])
+  // Tối ưu truy vấn theo status + chưa xoá
+  @@index([status, deletedAt])
+}
+// Payment lưu thông tin thanh toán.
+model Payment {
+  id        Int           @id @default(autoincrement())
+  // 1 payment có thể liên kết với nhiều order (thanh toán 1 lần cho nhiều đơn hàng)
+  orders    Order[]
+  // Quản lý trạng thái thanh toán
+  status    PaymentStatus
+  // Thời gian tạo bản ghi payment
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+}
+// Websocket dùng để quản lý kết nối WebSocket của user, ví dụ để push notification, chat, hay realtime update
+model Websocket {
+  id        String   @id
+  // foreign key trỏ tới user
+  userId    Int
+  // thông tin user đang mở kết nối websocket
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  // Lưu thời điểm mở kết nối
+  // hữu ích để quản lý session, timeout, hoặc thống kê realtime
+  createdAt DateTime @default(now())
+}
+// Review dùng để lưu đánh giá sản phẩm từ user.
+model Review {
+  id          Int           @id @default(autoincrement())
+  // Nội dung review
+  content     String
+  // điểm đánh giá
+  rating      Int
+  // foreign key tới Order
+  orderId     Int
+  // Đảm bảo review luôn thuộc về một order hợp lệ
+  order       Order         @relation(fields: [orderId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  // foreign key tới Product
+  productId   Int
+  // nếu product bị xoá, review vẫn giữ lại thông tin
+  product     Product       @relation(fields: [productId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  // Người viết review
+  userId      Int
+  // nếu user bị xoá, review vẫn giữ lại
+  user        User          @relation(fields: [userId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  // 1 review có thể có nhiều hình ảnh hoặc video
+  medias      ReviewMedia[]
+  // lưu số lần review được chỉnh sửa
+  // giúp audit hoặc hiển thị “updated x times”
+  updateCount Int           @default(0)
+  // Thời điểm tạo review
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  // Unique [orderId, productId]: mỗi order chỉ có 1 review cho 1 sản phẩm
+  @@unique([orderId, productId])
+  // Index userId → truy vấn review theo user nhanh
+  @@index([userId])
+  // Index productId → truy vấn review theo product nhanh
+  @@index([productId])
+}
+// ReviewMedia dùng để lưu hình ảnh hoặc video kèm theo một review.
+model ReviewMedia {
+  id       Int       @id @default(autoincrement())
+  // Đường dẫn tới file ảnh hoặc video
+  url      String    @db.VarChar(1000)
+  // Loại media type (iamge, video)
+  type     MediaType
+  // foreign key trỏ tới review
+  reviewId Int
+  review   Review    @relation(fields: [reviewId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  // lưu thời điểm upload media
+  createdAt DateTime @default(now())
+}
+// PaymentTransaction dùng để lưu giao dịch thanh toán chi tiết, có thể áp dụng cho cả nạp tiền, rút tiền, chuyển khoản, hay thanh toán qua cổng
+model PaymentTransaction {
+  id                 Int      @id @default(autoincrement())
+  // tên cổng thanh toán (paypal, stripe, vnpay)
+  gateway            String   @db.VarChar(100)
+  // Thời điểm thực hiện giao dịch, mặc định là thời gian tạo bản ghi
+  transactionDate    DateTime @default(now())
+  // Số tài khoản thanh toán
+  accountNumber      String?  @db.VarChar(100)
+  // chi tiết tài khoản con néu có
+  subAccount         String?  @db.VarChar(250)
+  // Số tiền vào (nạp tiền)
+  amountIn           Int      @default(0)
+  // Số tiền ra (rút tiền)
+  amountOut          Int      @default(0)
+  // tổng số dư sau giao dịch
+  accumulated        Int      @default(0)
+  // mã giao dịch (của cổng hoặc hệ thống)
+  code               String?  @db.VarChar(250)
+  // Mô tả ngắn gọn nội dung giao dịch
+  transactionContent String?  @db.Text
+  // Số tham chiếu bên thứ 3
+  referenceNumber    String?  @db.VarChar(255)
+  // lưu lại toàn bộ dữ liệu chi tiết (Json hoặc text)
+  body               String?  @db.Text
+  // Lưu thời điểm ghi nhận giao dịch trong hệ thống
+  createdAt DateTime @default(now())
+}
+
+model Message {
+  id         Int    @id @default(autoincrement())
+  // ID user gửi tin nhắn
+  fromUserId Int
+  fromUser   User   @relation("FromUser", fields: [fromUserId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  // ID user nhận tin
+  toUserId   Int
+  toUser     User   @relation("ToUser", fields: [toUserId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  // Nội dung tin nhắn
+  content    String
+  // thời điểm tin nhắn được đọc
+  readAt    DateTime?
+  // lưu thời điểm gửi tin nhắn
+  createdAt DateTime  @default(now())
+}
+
+enum PaymentStatus {
+  PENDING
+  SUCCESS
+  FAILED
+}
+
+enum OrderStatus {
+  PENDING_PAYMENT
+  PENDING_PICKUP
+  PENDING_DELIVERY
+  DELIVERED
+  RETURNED
+  CANCELLED
+}
+
+enum VerificationCodeType {
+  REGISTER
+  FORGOT_PASSWORD
+  LOGIN
+  DISABLE_2FA
+}
+
+enum UserStatus {
+  ACTIVE
+  INACTIVE
+  BLOCKED
+}
+
+enum HTTPMethod {
+  GET
+  POST
+  PUT
+  DELETE
+  PATCH
+  OPTIONS
+  HEAD
+}
+
+enum MediaType {
+  IMAGE
+  VIDEO
+}
