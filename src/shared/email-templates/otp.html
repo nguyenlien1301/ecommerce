@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="supported-color-schemes" content="light dark" />
+    <title>{{subject}}</title>
+    <style>
+      @media only screen and (max-width: 620px) {
+        .container {
+          width: 100% !important;
+          max-width: 95% !important;
+          border-radius: 0;
+          box-shadow: none;
+        }
+
+        .logo-row,
+        .title-row,
+        .desc-row,
+        .expiry-row,
+        .footer-row,
+        .warn-row {
+          padding-left: 16px !important;
+          padding-right: 16px !important;
+        }
+
+        .otp-table {
+          min-width: 0 !important;
+          width: 100% !important;
+        }
+
+        .otp-cell {
+          padding-left: 10px;
+          padding-right: 10px;
+        }
+      }
+      @media (prefers-color-scheme: dark) {
+        body.email-body,
+        html.email-body,
+        .wrapper,
+        .main-table,
+        .container {
+          background: #111315 !important;
+          color: #e3e3e3 !important;
+        }
+
+        .container {
+          background: #181a1b !important;
+        }
+
+        .email-title,
+        .email-desc,
+        .expiry-text {
+          color: #f4f4f6 !important;
+        }
+
+        .otp-table {
+          background: #23272b !important;
+        }
+
+        .otp-code {
+          color: #ffffff !important;
+        }
+
+        .security-table {
+          background: #222e38 !important;
+        }
+
+        .security-text,
+        .otp-label,
+        .otp-subtext {
+          color: #c5c7cb !important;
+        }
+
+        .footer-text {
+          color: #aaaaaa !important;
+        }
+      }
+    </style>
+  </head>
+  <body
+    lang="en"
+    class="email-body"
+    style="
+      margin: 0;
+      padding: 0;
+      background: #fafafa;
+      color: #1a1a1a;
+      font-family: Arial, Helvetica, sans-serif;
+      -webkit-text-size-adjust: 100%;
+      -ms-text-size-adjust: 100%;
+      width: 100%;
+      height: 100%;
+    "
+  >
+    <!--[if !mso]><!-->
+    <span
+      class="preheader"
+      style="
+        color: transparent;
+        visibility: hidden;
+        opacity: 0;
+        height: 0;
+        width: 0;
+        max-height: 0;
+        max-width: 0;
+        font-size: 1px;
+        overflow: hidden;
+        mso-hide: all;
+        display: none;
+      "
+      >Mã xác thực OTP của bạn. Không chia sẻ mã này với bất kỳ ai.</span
+    >
+    <!--<![endif]-->
+    <center class="wrapper" style="background: #fafafa; width: 100%">
+      <table
+        class="main-table"
+        role="presentation"
+        cellpadding="0"
+        cellspacing="0"
+        width="100%"
+        style="
+          width: 100%;
+          min-width: 320px;
+          background: #fafafa;
+          padding: 0;
+          border-spacing: 0;
+          border-collapse: collapse;
+        "
+      >
+        <tr>
+          <td align="center">
+            <table
+              class="container"
+              role="presentation"
+              cellpadding="0"
+              cellspacing="0"
+              width="100%"
+              style="
+                width: 100%;
+                max-width: 600px;
+                margin: 30px auto;
+                background: #ffffff;
+                border-radius: 12px;
+                box-shadow: 0 2px 8px 0 rgba(20, 30, 40, 0.04);
+                overflow: hidden;
+                border: 1px solid lightgray;
+              "
+            >
+              <!-- Logo -->
+              <tr>
+                <td class="logo-row" align="center" style="padding-top: 32px">
+                  <img
+                    src
+                    alt
+                    class="logo-img"
+                    width="48"
+                    height="48"
+                    style="
+                      width: 48px;
+                      height: 48px;
+                      border-radius: 8px;
+                      display: block;
+                      border: 0;
+                      outline: none;
+                      text-decoration: none;
+                    "
+                  />
+                </td>
+              </tr>
+              <!-- Title -->
+              <tr>
+                <td
+                  class="title-row"
+                  align="center"
+                  style="padding-top: 24px; padding-bottom: 8px; padding: 24px 0 8px 0"
+                >
+                  <h1
+                    class="email-title"
+                    style="
+                      margin: 0;
+                      font-size: 24px;
+                      line-height: 30px;
+                      font-weight: 700;
+                      color: #222222;
+                      letter-spacing: -0.5px;
+                    "
+                  >
+                    Mã xác thực của bạn
+                  </h1>
+                </td>
+              </tr>
+              <!-- Short Description -->
+              <tr>
+                <td class="desc-row" align="center" style="padding-left: 32px; padding-right: 32px; padding: 0 32px">
+                  <p class="email-desc" style="margin: 0; font-size: 16px; line-height: 24px; color: #222222">
+                    Xin chào, bạn nhận được email này vì vừa yêu cầu mã xác thực từ <strong>Ecommerce</strong>. Vui lòng
+                    sử dụng mã dưới đây để tiếp tục quá trình xác minh.
+                  </p>
+                </td>
+              </tr>
+              <!-- OTP Section -->
+              <tr>
+                <td align="center" style="padding: 32px 0 16px 0">
+                  <table
+                    class="otp-table"
+                    role="presentation"
+                    cellpadding="0"
+                    cellspacing="0"
+                    align="center"
+                    style="
+                      border-spacing: 0;
+                      border-collapse: collapse;
+                      background: #f8fafc;
+                      border-radius: 12px;
+                      box-shadow: 0 1px 2px 0 rgba(20, 30, 40, 0.04);
+                      min-width: 240px;
+                      min-height: 84px;
+                    "
+                  >
+                    <tr>
+                      <td
+                        class="otp-cell"
+                        align="center"
+                        style="padding: 28px 32px 20px 32px; text-align: center; position: relative"
+                      >
+                        <span
+                          class="otp-label"
+                          style="
+                            font-size: 13px;
+                            color: #888888;
+                            font-weight: 500;
+                            text-transform: uppercase;
+                            letter-spacing: 1.2px;
+                            display: block;
+                            margin-bottom: 2px;
+                          "
+                          >Mã OTP</span
+                        >
+                        <div
+                          class="otp-code"
+                          aria-label="Your one-time passcode"
+                          style="
+                            font-size: 36px;
+                            font-weight: 700;
+                            letter-spacing: 8px;
+                            color: #212529;
+                            background: none;
+                            border-radius: 6px;
+                            padding: 4px 0 4px 0;
+                            line-height: 40px;
+                            font-family: 'Courier New', Courier, monospace;
+                            margin-bottom: 4px;
+                          "
+                        >
+                          {{code}}
+                        </div>
+                      </td>
+                    </tr>
+                  </table>
+                </td>
+              </tr>
+              <!-- Expiry -->
+              <tr>
+                <td
+                  class="expiry-row"
+                  align="center"
+                  style="padding-left: 32px; padding-right: 32px; padding-bottom: 16px"
+                >
+                  <p
+                    class="expiry-text"
+                    style="color: #222222; font-size: 15px; line-height: 21px; margin: 0; margin-top: 4px"
+                  >
+                    Mã sẽ hết hạn sau <strong>5 phút</strong>.
+                  </p>
+                </td>
+              </tr>
+              <!-- CTA Button -->
+
+              <!-- Security Warning -->
+              <tr>
+                <td
+                  class="warn-row"
+                  align="center"
+                  style="padding-left: 32px; padding-right: 32px; padding: 16px 32px 0 32px"
+                >
+                  <table
+                    width="100%"
+                    cellpadding="0"
+                    cellspacing="0"
+                    role="presentation"
+                    class="security-table"
+                    style="background: #f3f6fa; border-radius: 8px; width: 100%; max-width: 420px; margin: 0 auto"
+                  >
+                    <tr>
+                      <td align="center" class="security-cell" style="padding: 10px 14px; text-align: center">
+                        <img
+                          src="https://placehold.co/24x24"
+                          alt="Security icon"
+                          width="24"
+                          height="24"
+                          class="security-icon"
+                          style="margin-right: 5px; display: inline-block; vertical-align: middle"
+                        />
+                        <span
+                          class="security-text"
+                          style="font-size: 14px; color: #373a40; display: inline-block; vertical-align: middle"
+                        >
+                          Không chia sẻ mã này với bất kỳ ai.
+                        </span>
+                      </td>
+                    </tr>
+                  </table>
+                </td>
+              </tr>
+              <!-- Footer -->
+              <tr>
+                <td
+                  class="footer-row"
+                  align="center"
+                  style="padding-left: 32px; padding-right: 32px; padding: 40px 24px 16px 24px"
+                >
+                  <p
+                    class="footer-text"
+                    style="font-size: 13px; color: #888888; line-height: 18px; text-align: center; margin: 0"
+                  >
+                    Nếu bạn không yêu cầu, vui lòng bỏ qua email này.<br />
+                  </p>
+                </td>
+              </tr>
+              <tr>
+                <td align="center" style="font-size: 12px; color: #888888; padding-bottom: 32px">&mdash;</td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+      </table>
+    </center>
+  </body>
+</html>

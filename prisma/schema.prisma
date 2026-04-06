@@ -188,6 +188,7 @@ model VerificationCode {
   @@unique([email, type])
   // tạo index cho expiresAt
   // xóa các code hết hạn nhanh hơn
+  @@index([email, code, type])
   @@index([expiresAt])
 }
 // Device dùng để lưu thiết bị mà user đăng nhập (laptop, điện thoại, browser…)

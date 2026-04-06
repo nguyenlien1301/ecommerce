@@ -1,13 +1,16 @@
-import { Injectable, UnauthorizedException, UnprocessableEntityException } from '@nestjs/common';
+import { HttpException, Injectable, UnauthorizedException, UnprocessableEntityException } from '@nestjs/common';
 import { addMilliseconds } from 'date-fns';
 import ms from 'ms';
 import envConfig from 'src/shared/config';
+import { TypeOfVerificationCode } from 'src/shared/constants/auth.constant';
 import { generateOTP, isNotFoundPrismaError, isUniqueConstraintPrismaError } from 'src/shared/helpers';
 import { SharedUserRepository } from 'src/shared/repositories/shared-user.repo';
+import { EmailService } from 'src/shared/services/email.service';
 import { HashingService } from 'src/shared/services/hashing.service';
 import { PrismaService } from 'src/shared/services/prisma.service';
 import { TokenService } from 'src/shared/services/token.service';
-import { RegisterBodyType, SendOTPBodyType } from './auth.model';
+import { AccessTokenPayloadCreate } from 'src/shared/types/jwt.type';
+import { LoginBodyType, RefreshTokenBodyType, RegisterBodyType, SendOTPBodyType } from './auth.model';
 import { AuthRepository } from './auth.repo';
 import { RolesService } from './roles.service';
 
@@ -20,12 +23,31 @@ export class AuthService {
     private readonly tokenService: TokenService,
     private readonly rolesService: RolesService,
     private readonly sharedUserRepository: SharedUserRepository,
+    private readonly emailService: EmailService,
   ) {}
 
   async register(body: RegisterBodyType) {
     try {
+      const { email, code, name, password, phoneNumber } = body;
+      // Tìm xem trong db có không
+      const verificationCode = await this.authRepository.findUniqueVerificationCode({
+        email,
+        code,
+        type: TypeOfVerificationCode.REGISTER,
+      });
+      if (!verificationCode) {
+        throw new UnprocessableEntityException({
+          path: 'code',
+          message: 'Mã OTP không hợp lệ!',
+        });
+      }
+      if (verificationCode.expiresAt < new Date()) {
+        throw new UnprocessableEntityException({
+          path: 'code',
+          message: 'Mã OTP đã hết hạn',
+        });
+      }
       const clientRoleId = await this.rolesService.getClientRoleId();
-      const { email, name, password, phoneNumber } = body;
       const hashedPassword = await this.hashingService.has(password);
       return await this.authRepository.createUser({
         email,
@@ -74,75 +96,107 @@ export class AuthService {
     });
 
     // Gửi mã OTP
+    const { error } = await this.emailService.sendOTP({
+      email: body.email,
+      code: code,
+    });
+    if (error) {
+      throw new UnprocessableEntityException([{ path: 'code', message: 'Gửi mã OTP thất bại' }]);
+    }
     return verificationCode;
   }
 
-  async login(body: any) {
+  async login(body: LoginBodyType & { userAgent: string; ip: string }) {
     try {
       const { email, password } = body;
-      const user = await this.prismaService.user.findUnique({
-        where: {
-          email,
-        },
+      const user = await this.authRepository.findUniqueUserIncludeRole({
+        email,
       });
       if (!user) {
-        throw new UnauthorizedException('Account is not exit');
+        throw new UnprocessableEntityException([
+          {
+            path: 'email',
+            message: 'Email đã tồn tại',
+          },
+        ]);
       }
 
       const isPasswordMatch = await this.hashingService.compare(password, user.password);
       if (!isPasswordMatch) {
         throw new UnprocessableEntityException({
           field: 'password',
-          error: 'Password is incorrect',
+          error: 'Mật khẩu không đúng',
         });
       }
-      const tokens = await this.generateTokens({ userId: user.id });
+
+      // Tạo record device mới
+      const device = await this.authRepository.createDevice({
+        userId: user.id,
+        userAgent: body.userAgent,
+        ip: body.ip,
+      });
+      const tokens = await this.generateTokens({
+        userId: user.id,
+        deviceId: device.id,
+        roleId: user.roleId,
+        roleName: user.role.name,
+      });
       return tokens;
     } catch (error) {
       console.log(error);
     }
   }
 
-  async generateTokens(payload: { userId: number }) {
+  async generateTokens({ userId, deviceId, roleId, roleName }: AccessTokenPayloadCreate) {
     const [accessToken, refreshToken] = await Promise.all([
-      this.tokenService.signAccessToken(payload),
-      this.tokenService.signRefreshToken(payload),
+      this.tokenService.signAccessToken({
+        userId,
+        deviceId,
+        roleId,
+        roleName,
+      }),
+      this.tokenService.signRefreshToken({ userId }),
     ]);
     const decodedRefreshToken = await this.tokenService.verifyRefreshToken(refreshToken);
-    await this.prismaService.refreshToken.create({
-      data: {
-        token: refreshToken,
-        userId: payload.userId,
-        expiresAt: new Date(decodedRefreshToken.exp * 1000),
-        deviceId: 0,
-      },
+    await this.authRepository.createRefreshToken({
+      token: refreshToken,
+      userId,
+      expiresAt: new Date(decodedRefreshToken.exp * 1000),
+      deviceId,
     });
     return { accessToken, refreshToken };
   }
 
-  async refreshToken(refreshToken: string) {
+  async refreshToken({ refreshToken, userAgent, ip }: RefreshTokenBodyType & { userAgent: string; ip: string }) {
     try {
       // 1. Kiểm tra refreshToken có hợp lệ không
       const { userId } = await this.tokenService.verifyRefreshToken(refreshToken);
       // 2. Kiểm tra refreshToken có tồn tại trong database không
-      await this.prismaService.refreshToken.findUniqueOrThrow({
-        where: {
-          token: refreshToken,
-        },
+      const refreshTokenInDb = await this.authRepository.findUniqueRefreshTokenIncludeUserRole({
+        token: refreshToken,
       });
-      // Xoá token cũ
-      await this.prismaService.refreshToken.delete({
-        where: {
-          token: refreshToken,
-        },
+      if (!refreshTokenInDb) {
+        // Trường hợp đã refresh token rồi, hãy thông báo cho user biết
+        // refresh token của họ đã bị đánh cắp
+        throw new UnauthorizedException('Refresh token đã được sử dụng');
+      }
+      const {
+        deviceId,
+        user: { roleId, name: roleName },
+      } = refreshTokenInDb;
+      // 3. Cập nhật device
+      const $updateDevice = this.authRepository.updateDevice(deviceId, { ip, userAgent });
+      // 4. Xoá token cũ
+      const $deleteRefreshToken = this.authRepository.deleteRefreshToken({
+        token: refreshToken,
       });
-      // Tạo mới accesstoken và refresh token
-      return await this.generateTokens({ userId });
+      // 5. Tạo mới accesstoken và refresh token
+      const $tokens = this.generateTokens({ userId, deviceId, roleId, roleName });
+      const [, , tokens] = await Promise.all([$updateDevice, $deleteRefreshToken, $tokens]);
+      return tokens;
     } catch (error) {
-      // Trường hợp đã refresh token rồi, hãy thông báo cho user biết
-      // refresh token của họ đã bị đánh cắp
-      if (isNotFoundPrismaError(error)) {
-        throw new UnauthorizedException('Refresh token has been revoked');
+      if (error instanceof HttpException) {
+        throw error;
       }
       throw new UnauthorizedException();
     }

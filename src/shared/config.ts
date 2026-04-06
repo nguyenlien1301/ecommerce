@@ -29,6 +29,7 @@ const configSchema = z.object({
   ADMIN_PASSWORD: z.string(),
   ADMIN_PHONE_NUMBER: z.string(),
   OTP_EXPIRES_IN: z.string(),
+  RESEND_API_KEY: z.string(),
 });
 
 // safeParse: validate dữ liệu nhưng không throw error
